@@ -42,23 +42,34 @@ This takes a minute or two to parse and embed all chunks.
 
 ### 2. Ask questions
 
+Use `--volume` and `--part` to specify your reading position:
+
 ```bash
-# You're at Book 1, Chapter 10
-python war_and_peace_rag.py query "Who is Prince Andrei and what is his situation?" --book 1 --chapter 10
+# You're at Volume 1, Part 2, Chapter 5
+python war_and_peace_rag.py query "Who is Prince Andrei and what is his situation?" --volume 1 --part 2 --chapter 5
 
-# You're further along at Book 3, Chapter 5  
-python war_and_peace_rag.py query "What has happened to Natasha?" --book 3 --chapter 5
+# You're at Volume 2, Part 3, Chapter 1
+python war_and_peace_rag.py query "What has happened to Natasha?" --volume 2 --part 3 --chapter 1
 
-# You've finished the whole book
-python war_and_peace_rag.py query "How does Pierre change throughout the story?" --book 17 --chapter 99
+# Epilogue (use --volume 0)
+python war_and_peace_rag.py query "How does Pierre change throughout the story?" --volume 0 --part 2 --chapter 99
+```
+
+You can also use the flat `--book` numbering (1-17) if you prefer:
+
+```bash
+python war_and_peace_rag.py query "Who is Prince Andrei?" --book 2 --chapter 5
 ```
 
 ## Book Structure Reference
 
-War and Peace has 15 books plus 2 epilogues:
-- Books 1-15: The main narrative
-- Book 16: First Epilogue
-- Book 17: Second Epilogue
+| Volume | Parts | Internal books |
+|--------|-------|---------------|
+| Volume I | Parts 1-3 | Books 1-3 |
+| Volume II | Parts 1-5 | Books 4-8 |
+| Volume III | Parts 1-3 | Books 9-11 |
+| Volume IV | Parts 1-4 | Books 12-15 |
+| Epilogue (vol 0) | Parts 1-2 | Books 16-17 |
 
 ## Customization Ideas
 

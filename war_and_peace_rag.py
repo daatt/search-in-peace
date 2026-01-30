@@ -6,7 +6,7 @@ Query the book without spoilers beyond your current reading position.
 Usage:
     1. Download War and Peace from Project Gutenberg (plain text UTF-8)
     2. Run: python war_and_peace_rag.py ingest path/to/war_and_peace.txt
-    3. Run: python war_and_peace_rag.py query "Who is Prince Andrei?" --book 1 --chapter 10
+    3. Run: python war_and_peace_rag.py query "Who is Prince Andrei?" --volume 1 --part 2 --chapter 5
 """
 
 import argparse
@@ -310,26 +310,58 @@ Base your answer solely on the following passages from the book:"""
 # CLI
 # ============================================================================
 
+def volume_part_to_book(volume: int, part: int) -> int:
+    """
+    Convert volume/part notation (e.g. Briggs translation) to internal book number.
+
+    Volume I:   Parts 1-3  -> Books 1-3
+    Volume II:  Parts 1-5  -> Books 4-8
+    Volume III: Parts 1-3  -> Books 9-11
+    Volume IV:  Parts 1-4  -> Books 12-15
+    Epilogue (volume 0): Parts 1-2 -> Books 16-17
+    """
+    mapping = {
+        (1, 1): 1, (1, 2): 2, (1, 3): 3,
+        (2, 1): 4, (2, 2): 5, (2, 3): 6, (2, 4): 7, (2, 5): 8,
+        (3, 1): 9, (3, 2): 10, (3, 3): 11,
+        (4, 1): 12, (4, 2): 13, (4, 3): 14, (4, 4): 15,
+        (0, 1): 16, (0, 2): 17,
+    }
+    book = mapping.get((volume, part))
+    if book is None:
+        valid = ", ".join(f"vol {v} part {p}" for v, p in sorted(mapping.keys()))
+        raise ValueError(f"Invalid volume {volume}, part {part}. Valid combinations: {valid}")
+    return book
+
+
 def main():
     parser = argparse.ArgumentParser(description="War and Peace RAG with spoiler protection")
     subparsers = parser.add_subparsers(dest='command', required=True)
-    
+
     # Ingest command
     ingest_parser = subparsers.add_parser('ingest', help='Ingest the book into the vector store')
     ingest_parser.add_argument('filepath', help='Path to War and Peace plain text file')
-    
+
     # Query command
     query_parser = subparsers.add_parser('query', help='Ask a question about the book')
     query_parser.add_argument('question', help='Your question')
-    query_parser.add_argument('--book', type=int, required=True, help='Current book number (1-17, 16-17 are epilogues)')
+    query_parser.add_argument('--book', type=int, help='Current book number (1-17, 16-17 are epilogues)')
+    query_parser.add_argument('--volume', type=int, help='Current volume (1-4, or 0 for epilogue)')
+    query_parser.add_argument('--part', type=int, help='Current part within the volume')
     query_parser.add_argument('--chapter', type=int, required=True, help='Current chapter number')
-    
+
     args = parser.parse_args()
-    
+
     if args.command == 'ingest':
         ingest_book(args.filepath)
     elif args.command == 'query':
-        query_book(args.question, args.book, args.chapter)
+        if args.volume is not None and args.part is not None:
+            book = volume_part_to_book(args.volume, args.part)
+        elif args.book is not None:
+            book = args.book
+        else:
+            parser.error("Provide either --book or both --volume and --part")
+        query_book(args.question, book, args.chapter)
 
 
 if __name__ == '__main__':
